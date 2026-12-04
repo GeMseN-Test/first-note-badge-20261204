@@ -397,6 +397,21 @@ def main():
         except Exception as e:
             print(f"ERROR: crop.json is not valid JSON: {e}", file=sys.stderr)
             return 2
+    if crop is not None:
+        # Rects are fractions of the source image (measured from the real
+        # screenshot by pixel scan: stamp = the FIRST NOTE circle, details =
+        # melody staff + identity rows). Reject nonsense early so a bad
+        # crop.json fails loudly instead of silently framing the wrong part.
+        for _rect_name, _rect in crop.items():
+            for _k in ("x", "y", "w", "h"):
+                if _k not in _rect or not 0.0 <= float(_rect[_k]) <= 1.0:
+                    print(f"ERROR: crop.json rect '{_rect_name}' has bad {_k}={_rect.get(_k)}",
+                          file=sys.stderr)
+                    return 2
+            if float(_rect["w"]) <= 0 or float(_rect["h"]) <= 0:
+                print(f"ERROR: crop.json rect '{_rect_name}' has empty size",
+                      file=sys.stderr)
+                return 2
     try:
         out_rows = compose(w, h, rows, crop)
         blob, mode = encode_under_limit(SIZE, SIZE, out_rows)
